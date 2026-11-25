@@ -7,7 +7,8 @@ function Cursor:init(def)
         availableStates = {
             [CursorDefaultState.getName()] = CursorDefaultState,
             [CursorMoveState.getName()] = CursorMoveState,
-            [CursorInvalidState.getName()] = CursorInvalidState
+            [CursorInvalidState.getName()] = CursorInvalidState,
+            [CursorClickAnimationState.getName()] = CursorClickAnimationState,
         },
         initialStateName = 'default',
         initialStateParams = {
@@ -35,6 +36,8 @@ function Cursor:changeState(stateName, newStateParams)
         imageName = 'move'
     elseif stateName == CursorInvalidState.getName() then
         imageName = 'action-blocked'
+    elseif stateName == CursorClickAnimationState.getName() then
+        imageName = 'default'
     else
         imageName = 'default'
     end
