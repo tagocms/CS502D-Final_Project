@@ -93,6 +93,10 @@ function Entity:setMovementTarget(pixelPosition)
 end
 
 function Entity:draw()
+    Animatable.draw(self, 3, 3, self.size.width / 3, self.size.height / 3)
+end
+
+function Entity:drawPath()
     if self.path then
         local previousNode
         local tileSize = self.levelGrid._tileSize
@@ -113,8 +117,6 @@ function Entity:draw()
             previousNode = node
         end
     end
-
-    Animatable.draw(self, 3, 3, self.size.width / 3, self.size.height / 3)
 end
 
 function Entity:getClassName()
