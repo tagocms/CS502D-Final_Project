@@ -7,6 +7,7 @@
 ---@field path JumperPath?
 ---@field isMoving boolean
 ---@field isDestroyed boolean
+---@field currentTimer Timer
 Entity = Class{__includes = Animatable}
 
 ---@class EntityDef: AnimatableDef
@@ -32,6 +33,8 @@ function Entity:init(def)
 end
 
 function Entity:update(dt)
+    if self.isDestroyed then return end
+    
     Animatable.update(self, dt)
     if self.isMoving then
         self:setCurrentAnimation('walk')
@@ -44,41 +47,65 @@ function Entity:place()
     self.levelGrid:place(self, self.anchorTilePosition)
 end
 
+---comment
+---@param newTilePosition Position New tile position
+---@return boolean movementBegan If the movement began
 function Entity:moveTo(newTilePosition)
-    if not self.isMoving then
+    if not self.isMoving and not (table.deepEquals(self.anchorTilePosition, newTilePosition)) then
         self.path = self.levelGrid:getPath(self.anchorTilePosition, newTilePosition, self)
         if self.path then
-            self:animateMovement(newTilePosition, self.path:getLength() / self.speed)
+            self:animateMovement(newTilePosition, 1 / self.speed)
+            return true
         end
     end
+
+    return false
 end
 
 function Entity:remove()
     self.levelGrid:remove(self)
     self.isDestroyed = true
+    self.currentTimer:remove()
 end
 
-function Entity:animateMovement(newTilePosition, tweenTime)
+function Entity:animateMovement(newTilePosition, tweenTimePerSegment)
     if self.path then
-        local length = self.path:getLength()
-        local timePerSegment = tweenTime / length
         self.isMoving = true
+        local nodes = {}
         for node, count in self.path:iter() do
-            local newPixelPosition = self.levelGrid:convertPositionToPixelsInTileStart({x = node:getX(), y = node:getY()})
-            Timer.after(timePerSegment * count, function ()
-                if not self.levelGrid:move(self, {x = node:getX(), y = node:getY()}) then return end
-                Timer.tween(timePerSegment, {
-                        [self.position] = {x = newPixelPosition.x, y = newPixelPosition.y}
+            nodes[count] = node
+        end
+
+        local function moveToNext(node, nodeCount, nodes)
+            local nextNodeCount = nodeCount + 1
+            if nodeCount == 1 then
+                moveToNext(nodes[nextNodeCount], nextNodeCount, nodes)
+            elseif nodeCount <= #nodes then
+                local newPixelPosition = self.levelGrid:convertPositionToPixelsInTileStart({x = node:getX(), y = node:getY()})
+                if not self.levelGrid:move(self, {x = node:getX(), y = node:getY()}) then
+                    self.path = nil
+                    self.isMoving = false
+                    return
+                end
+
+                self.currentTimer = Timer.tween(tweenTimePerSegment, {
+                    [self.position] = {x = newPixelPosition.x, y = newPixelPosition.y}
                 })
                 :finish(function ()
-                    self.anchorTilePosition = newTilePosition
-                    if count == length then
-                        self.path = nil
-                        self.isMoving = false
-                    end
+                    self.anchorTilePosition = {
+                        x = node:getX(),
+                        y = node:getY()
+                    }
+                    moveToNext(nodes[nextNodeCount], nextNodeCount, nodes)
+                    self.currentTimer = nil
                 end)
-            end)
+            else
+                self.path = nil
+                self.isMoving = false
+            end
         end
+
+        moveToNext(nodes[1], 1, nodes)
     end
 end
 
