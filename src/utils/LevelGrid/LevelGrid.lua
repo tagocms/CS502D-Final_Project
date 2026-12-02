@@ -184,6 +184,9 @@ end
 ---@param tilePosition Position Position to be placed
 ---@return boolean wasAbleToPlace If the placement of the entity was successful 
 function LevelGrid:place(entity, tilePosition)
+    if entity.sizeInTiles == nil then
+        return false
+    end
     if not self:isAreaFree(tilePosition, entity.sizeInTiles, {entity})
     or (entity.occupiedTiles and #entity.occupiedTiles > 0) then
         return false
@@ -350,7 +353,7 @@ function LevelGrid:distanceBetweenEntities(firstEntity, secondEntity)
     return minDistance
 end
 
----Checks if an antity with a given anchor and size in tiles is inside the target tile position
+---Checks if an entity with a given anchor and size in tiles is inside the target tile position
 ---@param targetTilePosition Position Target tile's position
 ---@param anchorTilePosition Position Entity's anchor tile's position
 ---@param sizeInTiles Size Entity's size in tiles

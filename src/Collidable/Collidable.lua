@@ -15,6 +15,8 @@ Collidable = Class{}
 function Collidable:init(def)
     local object = def.object
 
+    self.occupiedTiles = {}
+
     local isPolygon = object.shape == 'polygon'
     local vertices = object.polygon
     if isPolygon and vertices then
@@ -53,6 +55,7 @@ function Collidable:init(def)
     self.numberOnGrid = 1
     self.levelGrid = def.levelGrid
     self:initializeTilePositionsAndSize()
+
     self:place()
 end
 
@@ -62,7 +65,11 @@ function Collidable:initializeTilePositionsAndSize()
 end
 
 function Collidable:place()
-    self.levelGrid:place(self, self.anchorTilePosition)
+    local footprint = self.levelGrid:getFootprint(self.anchorTilePosition, self.sizeInTiles)
+    for i, position in ipairs(footprint) do
+        self.levelGrid:setTile(position, self.numberOnGrid)
+        self.levelGrid:setOccupantInTile(position, self)
+    end
 end
 
 function Collidable:getPosition()

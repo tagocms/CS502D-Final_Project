@@ -51,8 +51,8 @@ function PlayState:init(def)
         animations = ENTITIES['player'].animations,
         defaultAnimation = ENTITIES['player'].defaultAnimation,
         position = {
-            x = self.mapSize.width / 2,
-            y = self.mapSize.height - ENTITIES['player'].size.height / 2
+            x = self.mapSize.width / 2 - ENTITIES['player'].size.width / 2,
+            y = self.mapSize.height - ENTITIES['player'].size.height
         },
         size = ENTITIES['player'].size,
         numberOnGrid = 1,

@@ -19,7 +19,7 @@ Entity = Class{__includes = Animatable}
 ---@param def EntityDef Initialization definitions for Entity class
 function Entity:init(def)
     Animatable.init(self, def)
-    self.numberOnGrid = def.numberOnGrid
+    self.numberOnGrid = def.numberOnGrid or 1
     self.occupiedTiles = def.occupiedTiles or {}
     self.levelGrid = def.levelGrid
 
@@ -29,7 +29,7 @@ function Entity:init(def)
     self.speed = def.speed or 10
     self.isMoving = false
     self.isDestroyed = false
-    self:place()
+    assert(self:place(), "Entity was not able to be placed during initialization.")
 end
 
 function Entity:update(dt)
@@ -44,7 +44,7 @@ function Entity:update(dt)
 end
 
 function Entity:place()
-    self.levelGrid:place(self, self.anchorTilePosition)
+    return self.levelGrid:place(self, self.anchorTilePosition)
 end
 
 ---comment
