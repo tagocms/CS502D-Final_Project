@@ -112,11 +112,14 @@ end
 
 ---Sets the player's movement target to the pixel position
 ---@param pixelPosition Position Destination position
+---@return boolean movementTargetSet If the movement target was set
 function Entity:setMovementTarget(pixelPosition)
     local gridTarget = self.levelGrid:tilePositionFromPixel(pixelPosition, self.sizeInTiles)
     if self.levelGrid:isTilePositionValid(gridTarget) then
-        self:moveTo(gridTarget)
+        return self:moveTo(gridTarget)
     end
+
+    return false
 end
 
 function Entity:draw()

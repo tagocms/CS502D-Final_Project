@@ -70,8 +70,9 @@ end
 ---@param actionParams any
 function Player:performAction(actionType, actionParams)
     if actionType == 'move' then
-        self:setMovementTarget(actionParams.targetPosition)
-        self.stateMachine:enterNewState(PlayerExploreMoveState.getName(), self.commonStateParams)
+        if self:setMovementTarget(actionParams.targetPosition) then
+            self.stateMachine:enterNewState(PlayerExploreMoveState.getName(), self.commonStateParams)
+        end
     end
 end
 
