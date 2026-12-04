@@ -10,7 +10,7 @@ function Cursor:init(def)
             [CursorInvalidState.getName()] = CursorInvalidState,
             [CursorClickAnimationState.getName()] = CursorClickAnimationState,
         },
-        initialStateName = 'default',
+        initialStateName = CursorDefaultState.getName(),
         initialStateParams = {
             imageData = CURSOR_IMAGE_DATA['default']
         }
@@ -42,7 +42,13 @@ function Cursor:changeState(stateName, newStateParams)
         imageName = 'default'
     end
 
-    local newStateParams = push_with_keyvalue(newStateParams, {imageData = CURSOR_IMAGE_DATA[imageName]})
+    local newStateParams = push_with_keyvalue(
+        push_with_keyvalue(
+            {}, 
+            newStateParams
+        ), 
+        {imageData = CURSOR_IMAGE_DATA[imageName]}
+    )
 
     self.stateMachine:enterNewState(stateName, newStateParams)
 end
