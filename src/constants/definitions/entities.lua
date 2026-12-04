@@ -50,8 +50,7 @@ ENTITIES = {
         size = {
             width = 96,
             height = 96
-        },
-        speed = 500
+        }
     },
     ['enemy'] = {
         animations = {

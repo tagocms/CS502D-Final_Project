@@ -1,7 +1,7 @@
 ---@class Entity: Animatable
 ---@field anchorTilePosition Position
 ---@field sizeInTiles Size
----@field speed number? In tiles/second
+---@field speed number In tiles/second
 ---@field numberOnGrid integer
 ---@field occupiedTiles Position[]
 ---@field path JumperPath?
@@ -11,7 +11,7 @@
 Entity = Class{__includes = Animatable}
 
 ---@class EntityDef: AnimatableDef
----@field speed number?
+---@field speed number
 ---@field numberOnGrid integer
 ---@field occupiedTiles Position[]?
 ---@field levelGrid LevelGrid
@@ -122,6 +122,12 @@ function Entity:setMovementTarget(pixelPosition)
     return false
 end
 
+---Returns the entity's pixel position, centered on its sprite 
+---@return Position centerPixel The entity's pixel position, centered on its sprite
+function Entity:getCenterPixel()
+    return self.levelGrid:getCenterPixel(self.anchorTilePosition, self.sizeInTiles)
+end
+
 function Entity:draw()
     Animatable.draw(self, 3, 3, self.size.width / 3, self.size.height / 3)
 end
@@ -129,7 +135,7 @@ end
 function Entity:drawPath()
     if self.path then
         local previousNode
-        local tileSize = self.levelGrid._tileSize
+        local tileSize = self.levelGrid:getTileSize()
         local tileWidth, tileHeight = tileSize.width, tileSize.height
         local offsetCenter = {
             x = self.size.width / 3,

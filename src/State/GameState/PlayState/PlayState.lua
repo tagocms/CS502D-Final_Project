@@ -74,8 +74,6 @@ function PlayState:init(def)
             player = self.player,
             getScreenSize = PlayState.getScreenSize,
             isCameraLocked = true,
-            levelGrid = self.levelGrid,
-            cursor = self.cursor
         }
     }
     self.stateStack = Stack {

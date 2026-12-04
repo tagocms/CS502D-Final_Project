@@ -10,9 +10,6 @@ function ExploreState:init(def)
 
     self.isCameraLocked = def.isCameraLocked or false
     self:initializeViews()
-
-    self.levelGrid = def.levelGrid
-    self.cursor = def.cursor
 end
 
 function ExploreState:getLockCameraToggleButtonText()
@@ -36,10 +33,12 @@ function ExploreState:handleInput(dt, params)
         self.views.lockCameraToggleButton:fireInteractionAnimation()
     end
 
+    local paramsCopy = push_with_keyvalue({}, params)
+
     if self:mouseIntersectsAnyView(params.realMousePosition) then
-        self.player:update(dt, push_with_keyvalue({canInput = false}, params))
+        self.player:update(dt, push_with_keyvalue(paramsCopy, {canInput = false}))
     else
-        self.player:update(dt, push_with_keyvalue({canInput = true}, params))
+        self.player:update(dt, push_with_keyvalue(paramsCopy, {canInput = true}))
     end
 end
 
@@ -58,7 +57,7 @@ end
 
 function ExploreState:handleCameraMovement(dt, keysDown)
     if self.isCameraLocked then
-        self.camera:lookAt(self.player.position.x, self.player.position.y)
+        self.camera:lookAt(self.player.position.x + self.player.size.width / 2, self.player.position.y + self.player.size.height / 2)
     else
         if keysDown:isInteracted('up') then
             self.camera.y = self.camera.y - (self.camera.speed * dt)

@@ -39,7 +39,7 @@ function Player:updateCursor(dt, params, canInput)
     local anchor = self.levelGrid:tilePositionFromPixel(params.mousePosition, self.sizeInTiles)
     local anchorConverted = self.levelGrid:convertPositionToPixelsInTileStart(anchor)
     local isAreaFree = self.levelGrid:isAreaFree(anchor, self.sizeInTiles, {self})
-    local cursorParams = {position = anchorConverted, size = self.size, tileSize = self.levelGrid._tileSize.width}
+    local cursorParams = {position = anchorConverted, size = self.size, tileSize = self.levelGrid:getTileSize().width}
     local currentStateName = self.cursor:getStateName()
     if self.isMoving then
         if self.cursor:getStateName() ~= CursorClickAnimationState.getName() then

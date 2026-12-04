@@ -2,6 +2,7 @@
 ---@field _tileSize Size
 ---@field _gridSize Size
 ---@field _freeTileValue integer
+---@field _occupiedTileValue integer
 ---@field _grid integer[][]
 ---@field _occupants GridObject[][]
 ---@field pathfinder Pathfinder
@@ -451,6 +452,18 @@ function LevelGrid:isAreaFree(tilePosition, sizeInTiles, entitiesToIgnore)
     end
 
     return true
+end
+
+---Gets the grid's tile size in pixels
+---@return Size tileSize The grid's tile size in pixels
+function LevelGrid:getTileSize()
+    return self._tileSize
+end
+
+---Gets the grid's size in tiles
+---@return Size tileSize The grid's size in tiles
+function LevelGrid:getGridSize()
+    return self._gridSize
 end
 
 ---Draws the level grid to the screen.
