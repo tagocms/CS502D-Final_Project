@@ -66,10 +66,22 @@ describe('Game class tests', function ()
         end)
 
         it('Forwards the keys that are down to the current state', function ()
+            spy.on(game.stateMachine, 'update')
             game:setKeyDown('up')
             game:update(0)
-            local _, yVelocity = game.stateMachine.currentState.player.physics.body:getLinearVelocity()
-            assert(yVelocity < 0, 'Player did not move up, keys down were not forwarded.')
+            local params = game.stateMachine.update.calls[1].vals[3]
+            game.stateMachine.update:revert()
+            assert(params.keysDown:isInteracted('up'), 'Keys down were not forwarded.')
+            assert(not params.keysDown:isInteracted('down'), 'A key that was not down was forwarded.')
+        end)
+
+        it('Forwards the keys that were pressed to the current state', function ()
+            spy.on(game.stateMachine, 'update')
+            game:keypressed('g')
+            game:update(0)
+            local params = game.stateMachine.update.calls[1].vals[3]
+            game.stateMachine.update:revert()
+            assert(params.keysPressed:isInteracted('g'), 'Keys pressed were not forwarded.')
         end)
 
         it('Provides an enterNewState callback on entering new state that changes the StateMachine state', function ()

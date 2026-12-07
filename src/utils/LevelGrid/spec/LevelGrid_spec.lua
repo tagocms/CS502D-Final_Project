@@ -840,6 +840,44 @@ describe('LevelGrid class tests', function ()
             assert.are.same(gridBefore, levelGrid._grid)
         end)
 
+        it('Doesnt go outside of the grid to get around obstacles', function ()
+            local levelGrid = createLevelGrid({gridSize = {width = 3, height = 3}})
+            local gridObject = placeGridObject(levelGrid, {x = 3, y = 1})
+            placeGridObject(levelGrid, {x = 2, y = 2}, nil, 3)
+            placeGridObject(levelGrid, {x = 3, y = 2}, nil, 3)
+
+            local tiles = getObjectPathTiles(levelGrid, {x = 3, y = 1}, {x = 3, y = 3}, gridObject)
+
+            assert(tiles ~= nil, 'Path not found.')
+            for i, tile in ipairs(tiles) do
+                assert.is_true(levelGrid:isTilePositionValid(tile),
+                    'Path goes outside of the grid at the tile ' .. tile.x .. ', ' .. tile.y .. '.')
+            end
+            assert.are.same({x = 3, y = 3}, tiles[#tiles])
+        end)
+
+        it('Goes around the obstacles through the other side of the grid when it is the only way', function ()
+            local levelGrid = createLevelGrid({gridSize = {width = 3, height = 3}})
+            local gridObject = placeGridObject(levelGrid, {x = 3, y = 1})
+            placeGridObject(levelGrid, {x = 2, y = 2}, nil, 3)
+            placeGridObject(levelGrid, {x = 3, y = 2}, nil, 3)
+
+            local tiles = getObjectPathTiles(levelGrid, {x = 3, y = 1}, {x = 3, y = 3}, gridObject)
+
+            assert(tiles ~= nil, 'Path not found.')
+            assert(containsPosition(tiles, 1, 2), 'Path doesnt go through the only free tile of the middle row.')
+        end)
+
+        it('Doesnt find a path through the borders of the grid when the grid is walled off', function ()
+            local levelGrid = createLevelGrid({gridSize = {width = 3, height = 3}})
+            local gridObject = placeGridObject(levelGrid, {x = 3, y = 1})
+            for x = 1, 3 do
+                levelGrid:setTile({x = x, y = 2}, 9)
+            end
+
+            assert.is_nil(getObjectPathTiles(levelGrid, {x = 3, y = 1}, {x = 3, y = 3}, gridObject))
+        end)
+
         it('Finds a path that avoids walls when the free tile value is not 0', function ()
             local levelGrid = createLevelGrid({gridSize = {width = 4, height = 4}, freeTileValue = 7})
             local gridObject = placeGridObject(levelGrid, {x = 1, y = 1})
@@ -2117,6 +2155,221 @@ describe('LevelGrid class tests', function ()
             local tiles = getPathfinderTiles(levelGrid, 1, 1, 3, 1)
 
             assert(tiles ~= nil, 'Path not found in a grid where every tile is free.')
+        end)
+    end)
+
+    describe('LevelGrid:getTileSize()', function ()
+        it('Returns the tile size of the grid', function ()
+            local levelGrid = createLevelGrid()
+
+            assert.are.same({width = 32, height = 32}, levelGrid:getTileSize())
+        end)
+
+        it('Returns a tile size that is not a square', function ()
+            local levelGrid = createLevelGrid({tileSize = {width = 16, height = 8}})
+
+            assert.are.same({width = 16, height = 8}, levelGrid:getTileSize())
+        end)
+    end)
+
+    describe('LevelGrid:convertSizeToGrid(sizeInPixels)', function ()
+        local levelGrid
+
+        before_each(function ()
+            levelGrid = createLevelGrid()
+        end)
+
+        it('Converts a size that is a multiple of the tile size', function ()
+            assert.are.same({width = 3, height = 2}, levelGrid:convertSizeToGrid({width = 96, height = 64}))
+        end)
+
+        it('Rounds the size up when it is not a multiple of the tile size', function ()
+            assert.are.same({width = 2, height = 1}, levelGrid:convertSizeToGrid({width = 33, height = 1}))
+        end)
+
+        it('Converts a size of exactly a tile', function ()
+            assert.are.same({width = 1, height = 1}, levelGrid:convertSizeToGrid({width = 32, height = 32}))
+        end)
+
+        it('Converts an empty size', function ()
+            assert.are.same({width = 0, height = 0}, levelGrid:convertSizeToGrid({width = 0, height = 0}))
+        end)
+
+        it('Uses the tile size of the grid', function ()
+            local levelGrid = createLevelGrid({tileSize = {width = 16, height = 8}})
+
+            assert.are.same({width = 2, height = 4}, levelGrid:convertSizeToGrid({width = 32, height = 32}))
+        end)
+    end)
+
+    describe('LevelGrid:convertSizeToPixels(sizeInTiles)', function ()
+        it('Converts a size in tiles to pixels', function ()
+            local levelGrid = createLevelGrid()
+
+            assert.are.same({width = 96, height = 64}, levelGrid:convertSizeToPixels({width = 3, height = 2}))
+        end)
+
+        it('Uses the tile size of the grid', function ()
+            local levelGrid = createLevelGrid({tileSize = {width = 16, height = 8}})
+
+            assert.are.same({width = 32, height = 24}, levelGrid:convertSizeToPixels({width = 2, height = 3}))
+        end)
+
+        it('Is the inverse of converting a size to tiles', function ()
+            local levelGrid = createLevelGrid()
+            local sizeInTiles = {width = 4, height = 5}
+
+            assert.are.same(sizeInTiles, levelGrid:convertSizeToGrid(levelGrid:convertSizeToPixels(sizeInTiles)))
+        end)
+    end)
+
+    describe('LevelGrid.anchorFromPixelAxis(pixel, tileSize, sizeInTiles)', function ()
+        -- With tiles of 32 pixels, the tile 5 occupies the pixels 128 to 159
+
+        describe('Odd sizes', function ()
+            it('Returns the tile under the pixel for a size of 1', function ()
+                assert.are.equals(1, LevelGrid.anchorFromPixelAxis(0, 32, 1))
+                assert.are.equals(1, LevelGrid.anchorFromPixelAxis(31.9, 32, 1))
+                assert.are.equals(2, LevelGrid.anchorFromPixelAxis(32, 32, 1))
+                assert.are.equals(5, LevelGrid.anchorFromPixelAxis(144, 32, 1))
+            end)
+
+            it('Centers a size of 3 on the tile under the pixel', function ()
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(144, 32, 3))
+            end)
+
+            it('Centers a size of 5 on the tile under the pixel', function ()
+                assert.are.equals(3, LevelGrid.anchorFromPixelAxis(144, 32, 5))
+            end)
+
+            it('Doesnt depend on where the pixel is inside of the tile', function ()
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(128, 32, 3))
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(159, 32, 3))
+            end)
+        end)
+
+        describe('Even sizes', function ()
+            it('Snaps to the closest intersection on the left side of the tile', function ()
+                -- The intersection between the tiles 4 and 5 is the closest one
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(129, 32, 2))
+            end)
+
+            it('Snaps to the closest intersection on the right side of the tile', function ()
+                -- The intersection between the tiles 5 and 6 is the closest one
+                assert.are.equals(5, LevelGrid.anchorFromPixelAxis(159, 32, 2))
+            end)
+
+            it('Snaps down and to the right when the pixel is exactly in the middle of the tile', function ()
+                assert.are.equals(5, LevelGrid.anchorFromPixelAxis(144, 32, 2))
+            end)
+
+            it('Uses the intersection when the pixel is exactly on it', function ()
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(128, 32, 2))
+            end)
+
+            it('Works for a size of 4', function ()
+                assert.are.equals(3, LevelGrid.anchorFromPixelAxis(129, 32, 4))
+                assert.are.equals(4, LevelGrid.anchorFromPixelAxis(159, 32, 4))
+            end)
+        end)
+
+        describe('Outside of the grid', function ()
+            it('Doesnt clamp a pixel before the start of the grid', function ()
+                assert.are.equals(0, LevelGrid.anchorFromPixelAxis(-10, 32, 1))
+                assert.are.equals(-3, LevelGrid.anchorFromPixelAxis(-128, 32, 1))
+            end)
+
+            it('Gives an anchor before the first tile for a big object at the start of the grid', function ()
+                assert.are.equals(0, LevelGrid.anchorFromPixelAxis(0, 32, 3))
+                assert.are.equals(0, LevelGrid.anchorFromPixelAxis(0, 32, 2))
+            end)
+
+            it('Doesnt clamp a pixel after the end of the grid', function ()
+                assert.are.equals(11, LevelGrid.anchorFromPixelAxis(330, 32, 1))
+            end)
+        end)
+
+        it('Uses the tile size it receives', function ()
+            assert.are.equals(3, LevelGrid.anchorFromPixelAxis(40, 16, 1))
+            assert.are.equals(2, LevelGrid.anchorFromPixelAxis(40, 16, 3))
+        end)
+    end)
+
+    describe('LevelGrid.centerPixelAxis(anchor, tileSize, sizeInTiles)', function ()
+        it('Returns the center of the tile for a size of 1', function ()
+            assert.are.equals(16, LevelGrid.centerPixelAxis(1, 32, 1))
+            assert.are.equals(144, LevelGrid.centerPixelAxis(5, 32, 1))
+        end)
+
+        it('Returns the center of the middle tile for a size of 3', function ()
+            -- Anchor 4 means the tiles 4, 5 and 6
+            assert.are.equals(144, LevelGrid.centerPixelAxis(4, 32, 3))
+        end)
+
+        it('Returns the intersection in the middle for a size of 2', function ()
+            -- Anchor 4 means the tiles 4 and 5
+            assert.are.equals(128, LevelGrid.centerPixelAxis(4, 32, 2))
+        end)
+
+        it('Returns the intersection in the middle for a size of 4', function ()
+            -- Anchor 3 means the tiles 3 to 6
+            assert.are.equals(128, LevelGrid.centerPixelAxis(3, 32, 4))
+        end)
+
+        it('Uses the tile size it receives', function ()
+            assert.are.equals(24, LevelGrid.centerPixelAxis(2, 16, 1))
+        end)
+
+        it('Is the inverse of anchorFromPixelAxis for every size', function ()
+            for _, tileSize in ipairs({32, 16}) do
+                for sizeInTiles = 1, 6 do
+                    for anchor = 1, 8 do
+                        local centerPixel = LevelGrid.centerPixelAxis(anchor, tileSize, sizeInTiles)
+
+                        assert.are.equals(anchor, LevelGrid.anchorFromPixelAxis(centerPixel, tileSize, sizeInTiles),
+                            'Round trip failed for anchor ' .. anchor .. ', size ' .. sizeInTiles .. ' and tile ' .. tileSize .. '.')
+                    end
+                end
+            end
+        end)
+
+        it('Is in the middle of the first and the last tile of the footprint', function ()
+            for sizeInTiles = 1, 6 do
+                local anchor = 3
+                local firstTileStart = (anchor - 1) * 32
+                local lastTileEnd = (anchor + sizeInTiles - 1) * 32
+
+                assert.are.equals((firstTileStart + lastTileEnd) / 2, LevelGrid.centerPixelAxis(anchor, 32, sizeInTiles))
+            end
+        end)
+    end)
+
+    describe('LevelGrid:place(entity, tilePosition) with incomplete objects', function ()
+        local levelGrid
+
+        before_each(function ()
+            levelGrid = createLevelGrid()
+        end)
+
+        it('Returns false when the object has no size in tiles', function ()
+            local gridObject = {anchorTilePosition = {x = 3, y = 3}, numberOnGrid = 2, occupiedTiles = {}}
+
+            assert.is_false(levelGrid:place(gridObject, {x = 3, y = 3}))
+        end)
+
+        it('Doesnt change the grid when the object has no size in tiles', function ()
+            local gridObject = {anchorTilePosition = {x = 3, y = 3}, numberOnGrid = 2, occupiedTiles = {}}
+
+            levelGrid:place(gridObject, {x = 3, y = 3})
+
+            assert.are.equals(0, countOccupiedTiles(levelGrid))
+        end)
+
+        it('Places an object that has no table of occupied tiles yet', function ()
+            local gridObject = {sizeInTiles = {width = 2, height = 1}, numberOnGrid = 2}
+
+            assert.is_true(levelGrid:place(gridObject, {x = 3, y = 3}))
+            assert.are.equals(2, #gridObject.occupiedTiles)
         end)
     end)
 end)
