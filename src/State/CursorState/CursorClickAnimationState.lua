@@ -18,13 +18,13 @@ function CursorClickAnimationState:update(dt, params)
     if self.numberOfLoops < self.maxNumberOfLoops then
         if self.animationGrowing then
             if self.effectRadius < self.tileSize / 2 then
-                self.animationTimer = self.animationTimer + dt
+                self.animationTimer = math.min(self.animationTimer + dt, (self.tileSize / 2) / self.growthConstant)
             else
                 self.animationGrowing = false
             end
         else
             if self.effectRadius > 0 then
-                self.animationTimer = self.animationTimer - dt
+                self.animationTimer = math.max(self.animationTimer - dt, 0)
             else
                 self.animationGrowing = true
                 self.numberOfLoops = self.numberOfLoops + 1

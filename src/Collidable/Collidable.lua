@@ -53,10 +53,12 @@ end
 ---Marks every tile of the collidable in the grid. Unlike entities, collidables don't need a free area:
 ---they can overlap each other, and the tiles of the union are all marked.
 function Collidable:place()
-    for i, position in ipairs(self:getFootprint()) do
+    local footprint = self:getFootprint()
+    for i, position in ipairs(footprint) do
         self.levelGrid:setTile(position, self.numberOnGrid)
         self.levelGrid:setOccupantInTile(position, self)
     end
+    self.occupiedTiles = footprint
 end
 
 function Collidable:getPosition()
