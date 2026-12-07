@@ -8,8 +8,6 @@
 ---@field pathfinder Pathfinder
 LevelGrid = Class{}
 
----@alias GridObject {sizeInTiles: Size, anchorTilePosition: Position, numberOnGrid: integer, occupiedTiles: Position[]}
-
 ---@class LevelGridDef
 ---@field tileSize Size
 ---@field gridSize Size
@@ -277,34 +275,45 @@ function LevelGrid:getPath(from, to, entity)
     return finder:getPath(from.x, from.y, to.x, to.y)
 end
 
+---Gets, along a single axis, the anchor (top-left) tile of an object so that its center is under the given pixel.
+---Odd sizes are centered on the middle tile; even sizes snap to the closest intersection between tiles
+---(ties go down/right).
+---@param pixel number Pixel along the axis
+---@param tileSize number Size, in pixels, of a tile along the axis
+---@param sizeInTiles integer Size, in tiles, of the object along the axis
+---@return integer anchor Anchor tile along the axis
+function LevelGrid.anchorFromPixelAxis(pixel, tileSize, sizeInTiles)
+    if sizeInTiles % 2 == 0 then
+        return math.floor(pixel / tileSize + 0.5) + 1 - sizeInTiles / 2
+    end
+
+    return math.floor(pixel / tileSize) + 1 - math.floor(sizeInTiles / 2)
+end
+
+---Gets, along a single axis, the pixel at the center of an object given its anchor (top-left) tile.
+---Inverse of `LevelGrid.anchorFromPixelAxis`
+---@param anchor integer Anchor tile along the axis
+---@param tileSize number Size, in pixels, of a tile along the axis
+---@param sizeInTiles integer Size, in tiles, of the object along the axis
+---@return number centerPixel Pixel at the center of the object along the axis
+function LevelGrid.centerPixelAxis(anchor, tileSize, sizeInTiles)
+    local centerTile = anchor + math.floor(sizeInTiles / 2)
+    local isSizeEven = sizeInTiles % 2 == 0
+
+    return (centerTile - 1) * tileSize + (isSizeEven and 0 or tileSize / 2)
+end
+
 ---Gets the tile position anchor from a pixel position and the entity's size in tiles
 ---@param pixelPosition Position Position, in pixels
 ---@param sizeInTiles Size Size, in tiles, of the entity
 ---@return Position tilePosition Anchor for the entity (given its size) on the grid
 function LevelGrid:tilePositionFromPixel(pixelPosition, sizeInTiles)
     ---@type Position
-    local tilePosition
-    local entityWidth, entityHeight = sizeInTiles.width, sizeInTiles.height
-    local isEntityWidthEven, isEntityHeightEven = entityWidth % 2 == 0, entityHeight % 2 == 0
-
-    ---@type integer
-    local tileX, tileY
-    if isEntityWidthEven then
-        tileX = math.floor(pixelPosition.x / self._tileSize.width + 0.5) + 1 - (entityWidth / 2)
-    else
-        tileX = math.floor(pixelPosition.x / self._tileSize.width) + 1 - math.floor(entityWidth / 2)
-    end
-
-    if isEntityHeightEven then
-        tileY = math.floor(pixelPosition.y / self._tileSize.height + 0.5) + 1 - (entityHeight / 2)
-    else
-        tileY = math.floor(pixelPosition.y / self._tileSize.height) + 1 - math.floor(entityHeight / 2)
-    end
-
-    tilePosition = {
-        x = tileX,
-        y = tileY
+    local tilePosition = {
+        x = LevelGrid.anchorFromPixelAxis(pixelPosition.x, self._tileSize.width, sizeInTiles.width),
+        y = LevelGrid.anchorFromPixelAxis(pixelPosition.y, self._tileSize.height, sizeInTiles.height)
     }
+
     return tilePosition
 end
 
@@ -314,18 +323,9 @@ end
 ---@return Position centerPixelPosition The pixel at the center of the entity, given the anchor and its size in tiles
 function LevelGrid:getCenterPixel(tilePositionAnchor, sizeInTiles)
     ---@type Position
-    local centerPixelPosition
-    local entityWidth, entityHeight = sizeInTiles.width, sizeInTiles.height
-    local isEntityWidthEven, isEntityHeightEven = entityWidth % 2 == 0, entityHeight % 2 == 0
-
-    local centerTilePosition = {
-        x = tilePositionAnchor.x + math.floor(entityWidth / 2),
-        y = tilePositionAnchor.y + math.floor(entityHeight / 2)
-    }
-
-    centerPixelPosition = {
-        x = (centerTilePosition.x - 1) * self._tileSize.width + (not isEntityWidthEven and self._tileSize.width / 2 or 0),
-        y = (centerTilePosition.y - 1) * self._tileSize.height + (not isEntityHeightEven and self._tileSize.height / 2 or 0),
+    local centerPixelPosition = {
+        x = LevelGrid.centerPixelAxis(tilePositionAnchor.x, self._tileSize.width, sizeInTiles.width),
+        y = LevelGrid.centerPixelAxis(tilePositionAnchor.y, self._tileSize.height, sizeInTiles.height)
     }
 
     return centerPixelPosition

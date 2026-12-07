@@ -1,30 +1,18 @@
----@class Entity: Animatable
----@field anchorTilePosition Position
----@field sizeInTiles Size
+---@class Entity: Animatable, GridObject
 ---@field speed number In tiles/second
----@field numberOnGrid integer
----@field occupiedTiles Position[]
 ---@field path JumperPath?
 ---@field isMoving boolean
 ---@field isDestroyed boolean
 ---@field currentTimer Timer
-Entity = Class{__includes = Animatable}
+Entity = Class{__includes = {Animatable, GridObject}}
 
----@class EntityDef: AnimatableDef
+---@class EntityDef: AnimatableDef, GridObjectDef
 ---@field speed number
----@field numberOnGrid integer
----@field occupiedTiles Position[]?
----@field levelGrid LevelGrid
 
 ---@param def EntityDef Initialization definitions for Entity class
 function Entity:init(def)
     Animatable.init(self, def)
-    self.numberOnGrid = def.numberOnGrid or 1
-    self.occupiedTiles = def.occupiedTiles or {}
-    self.levelGrid = def.levelGrid
-
-    self.anchorTilePosition = self.levelGrid:convertPositionToGrid(self.position)
-    self.sizeInTiles = self.levelGrid:convertSizeToGrid(self.size)
+    GridObject.init(self, def)
 
     self.speed = def.speed or 10
     self.isMoving = false
@@ -43,10 +31,6 @@ function Entity:update(dt)
     else
         self:setCurrentAnimation('idle')
     end
-end
-
-function Entity:place()
-    return self.levelGrid:place(self, self.anchorTilePosition)
 end
 
 ---comment

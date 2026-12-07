@@ -1,21 +1,14 @@
----@class Collidable
----@field levelGrid LevelGrid
----@field size Size
----@field position Position
----@field sizeInTiles Size
----@field anchorTilePosition Position
----@field numberOnGrid integer
-Collidable = Class{}
+---@class Collidable: GridObject
+Collidable = Class{__includes = GridObject}
 
 ---@class CollidableDef
 ---@field object CollidableShape
 ---@field levelGrid LevelGrid
+---@field numberOnGrid integer? Default: `1`
 
 ---@param def CollidableDef Initilization definitions for Collidable
 function Collidable:init(def)
     local object = def.object
-
-    self.occupiedTiles = {}
 
     local isPolygon = object.shape == 'polygon'
     local vertices = object.polygon
@@ -52,21 +45,15 @@ function Collidable:init(def)
         }
     end
 
-    self.numberOnGrid = 1
-    self.levelGrid = def.levelGrid
-    self:initializeTilePositionsAndSize()
+    GridObject.init(self, {levelGrid = def.levelGrid, numberOnGrid = def.numberOnGrid})
 
     self:place()
 end
 
-function Collidable:initializeTilePositionsAndSize()
-    self.anchorTilePosition = self.levelGrid:convertPositionToGrid(self.position)
-    self.sizeInTiles = self.levelGrid:convertSizeToGrid(self.size)
-end
-
+---Marks every tile of the collidable in the grid. Unlike entities, collidables don't need a free area:
+---they can overlap each other, and the tiles of the union are all marked.
 function Collidable:place()
-    local footprint = self.levelGrid:getFootprint(self.anchorTilePosition, self.sizeInTiles)
-    for i, position in ipairs(footprint) do
+    for i, position in ipairs(self:getFootprint()) do
         self.levelGrid:setTile(position, self.numberOnGrid)
         self.levelGrid:setOccupantInTile(position, self)
     end

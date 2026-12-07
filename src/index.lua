@@ -1,6 +1,7 @@
 require 'src.Animation.index'
 require 'src.Game.index'
 require 'src.State.index'
+require 'src.GridObject.index'
 require 'src.Animatable.index'
 require 'src.Collidable.index'
 require 'src.utils.index'
