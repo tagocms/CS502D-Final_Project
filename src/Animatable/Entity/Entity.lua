@@ -30,6 +30,8 @@ function Entity:init(def)
     self.isMoving = false
     self.isDestroyed = false
     assert(self:place(), "Entity was not able to be placed during initialization.")
+
+    self._spriteScale = 3
 end
 
 function Entity:update(dt)
@@ -129,7 +131,7 @@ function Entity:getCenterPixel()
 end
 
 function Entity:draw()
-    Animatable.draw(self, 3, 3, self.size.width / 3, self.size.height / 3)
+    Animatable.draw(self, self._spriteScale, self._spriteScale, self.size.width / self._spriteScale, self.size.height / self._spriteScale)
 end
 
 function Entity:drawPath()
@@ -138,16 +140,24 @@ function Entity:drawPath()
         local tileSize = self.levelGrid:getTileSize()
         local tileWidth, tileHeight = tileSize.width, tileSize.height
         local offsetCenter = {
-            x = self.size.width / 3,
-            y = self.size.height / 3
+            x = self.size.width / self._spriteScale,
+            y = self.size.height / self._spriteScale
         }
         for node, count in self.path:iter() do
             if previousNode then
+                local previousNodeTileCenter = self.levelGrid:convertPositionToPixelsInTileCenter({
+                    x = previousNode:getX(),
+                    y = previousNode:getY()
+                })
+                local newNodeTileCenter = self.levelGrid:convertPositionToPixelsInTileCenter({
+                    x = node:getX(),
+                    y = node:getY()
+                })
                 love.graphics.line(
-                (previousNode:getX() - 1) * tileWidth + tileWidth / 2 + offsetCenter.x,
-                (previousNode:getY() - 1) * tileHeight + tileHeight / 2 + offsetCenter.y,
-                (node:getX() - 1) * tileWidth + tileWidth / 2 + offsetCenter.x,
-                (node:getY() - 1) * tileHeight + tileHeight / 2 + offsetCenter.y
+                previousNodeTileCenter.x + offsetCenter.x,
+                previousNodeTileCenter.y + offsetCenter.y,
+                newNodeTileCenter.x + offsetCenter.x,
+                newNodeTileCenter.y + offsetCenter.y
             )
             end
             previousNode = node

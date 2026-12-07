@@ -237,13 +237,8 @@ function LevelGrid:getValidPositionsFor(entity)
     for y = 1, #self._grid do
         for x = 1, #self._grid[y] do
             local tilePosition = {x = x, y = y}
-            if self:isAreaFree(tilePosition, entity.sizeInTiles, {entity}) then
-                tilePosition.isTileValid = true
-                positions[#positions+1] = tilePosition
-            else
-                tilePosition.isTileValid = false
-                positions[#positions+1] = tilePosition
-            end
+            tilePosition.isTileValid = self:isAreaFree(tilePosition, entity.sizeInTiles, {entity})
+            positions[#positions+1] = tilePosition
         end
     end
 
@@ -257,7 +252,15 @@ end
 ---@return JumperPath? path Path from origin to the destination, if possible and/or valid
 function LevelGrid:getPath(from, to, entity)
     local positions = self:getValidPositionsFor(entity)
-    local gridCopy = deepcopy(self._grid)
+    local gridCopy = {}
+    for i = 1, self._gridSize.height do
+        local line = {}
+        for j = 1, self._gridSize.width do
+            line[j] = self._freeTileValue
+            table.insert(line, j, self._freeTileValue)
+        end
+        table.insert(gridCopy, i, line)
+    end
 
     for i, position in ipairs(positions) do
         if position.isTileValid then

@@ -30,35 +30,20 @@ function PlayState:init(def)
 
     self.enemies = {}
     for i, object in pairs(self.gameMap.layers['Enemy'].objects) do
-        self.enemies[#self.enemies+1] = Entity {
-            animations = ENTITIES['enemy'].animations,
-            defaultAnimation = ENTITIES['enemy'].defaultAnimation,
-            position = {
-                x = object.x,
-                y = object.y
-            },
-            size = ENTITIES['enemy'].size,
-            numberOnGrid = 1,
-            levelGrid = self.levelGrid,
-        }
+        self.enemies[#self.enemies+1] = self:createEntity('enemy', {x = object.x, y = object.y})
     end
     
     self.camera = Camera()
     self.camera.speed = 1000
     self.cursor = Cursor()
 
-    self.player = Player {
-        animations = ENTITIES['player'].animations,
-        defaultAnimation = ENTITIES['player'].defaultAnimation,
-        position = {
+    self.player = self:createEntity(
+        'player',
+        {
             x = self.mapSize.width / 2 - ENTITIES['player'].size.width / 2,
             y = self.mapSize.height - ENTITIES['player'].size.height
-        },
-        size = ENTITIES['player'].size,
-        numberOnGrid = 1,
-        levelGrid = self.levelGrid,
-        cursor = self.cursor
-    }
+        }
+    )
 
     local stateMachine = StateMachine {
         availableStates = {
@@ -139,4 +124,20 @@ end
 function PlayState:convertMousePositionToGame()
     local x, y = self.camera:mousePosition()
     return { x = x, y = y }
+end
+
+function PlayState:createEntity(name, pixelPosition)
+    local entityClass = name == 'player' and Player or Entity
+    return entityClass {
+            animations = ENTITIES[name].animations,
+            defaultAnimation = ENTITIES[name].defaultAnimation,
+            position = {
+                x = pixelPosition.x,
+                y = pixelPosition.y
+            },
+            size = ENTITIES[name].size,
+            numberOnGrid = 1,
+            levelGrid = self.levelGrid,
+            cursor = name == 'player' and self.cursor or nil
+        }
 end

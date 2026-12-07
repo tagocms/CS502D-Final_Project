@@ -1,7 +1,7 @@
-CursorClickAnimationState = Class{__includes = BaseState}
+CursorClickAnimationState = Class{__includes = CursorDefaultState}
 
 function CursorClickAnimationState:init(def)
-    love.mouse.setCursor(love.mouse.newCursor(def.imageData))
+    CursorDefaultState.init(self, def)
     self.effectPosition = def.position
     self.effectSize = def.size
     self.tileSize = def.tileSize

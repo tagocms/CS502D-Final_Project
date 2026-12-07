@@ -15,11 +15,10 @@ function Player:init(def)
     }
     self.stateMachine = StateMachine {
         availableStates = {
-            [PlayerExploreIdleState.getName()] = PlayerExploreIdleState,
+            [PlayerIdleState.getName()] = PlayerIdleState,
             [PlayerExploreMoveState.getName()] = PlayerExploreMoveState,
-            [PlayerBattleIdleState.getName()] = PlayerBattleIdleState,
         },
-        initialStateName = PlayerExploreIdleState.getName(),
+        initialStateName = PlayerIdleState.getName(),
         initialStateParams = self.commonStateParams
     }
 
@@ -30,8 +29,8 @@ function Player:update(dt, params)
     Entity.update(self, dt)
     self.stateMachine:update(dt, params)
     if not self.isMoving 
-    and self.stateMachine.currentState.getName() ~= PlayerExploreIdleState.getName() then
-        self.stateMachine:enterNewState(PlayerExploreIdleState.getName(), self.commonStateParams)
+    and self.stateMachine.currentState.getName() ~= PlayerIdleState.getName() then
+        self.stateMachine:enterNewState(PlayerIdleState.getName(), self.commonStateParams)
     end
 end
 
@@ -40,29 +39,21 @@ function Player:updateCursor(dt, params, canInput)
     local anchorConverted = self.levelGrid:convertPositionToPixelsInTileStart(anchor)
     local isAreaFree = self.levelGrid:isAreaFree(anchor, self.sizeInTiles, {self})
     local cursorParams = {position = anchorConverted, size = self.size, tileSize = self.levelGrid:getTileSize().width}
-    local currentStateName = self.cursor:getStateName()
     if self.isMoving then
-        if self.cursor:getStateName() ~= CursorClickAnimationState.getName() then
-            self.cursor:changeState(CursorClickAnimationState.getName(), cursorParams)
-        else 
-            self.cursor:update(dt, cursorParams)
-        end
+        self.cursor:changeState(CursorClickAnimationState.getName(), cursorParams)
     elseif not canInput then
-        if currentStateName ~= CursorDefaultState.getName() then
-            self.cursor:changeState(CursorDefaultState.getName(), {})
-        end
+        self.cursor:changeState(CursorDefaultState.getName(), {})
     else
-        if anchor 
-        and isAreaFree
-        and currentStateName ~= CursorMoveState.getName() then
+        if anchor
+        and isAreaFree then
             self.cursor:changeState(CursorMoveState.getName(), cursorParams)
-        elseif (not anchor or not isAreaFree)
-        and currentStateName ~= CursorInvalidState.getName() then
+        elseif not anchor
+        or not isAreaFree then
             self.cursor:changeState(CursorInvalidState.getName(), cursorParams)
-        else
-            self.cursor:update(dt, cursorParams)
         end
     end
+
+    self.cursor:update(dt, cursorParams)
 end
 
 ---Performs an action

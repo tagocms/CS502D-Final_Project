@@ -1,6 +1,13 @@
 ---@class Cursor
 Cursor = Class{}
 
+Cursor.imageNames = {
+    [CursorMoveState.getName()] = 'move',
+    [CursorInvalidState.getName()] = 'action-blocked',
+    [CursorClickAnimationState.getName()] = 'default',
+    [CursorDefaultState.getName()] = 'default'
+}
+
 function Cursor:init(def)
     ---@type StateMachine
     self.stateMachine = StateMachine {
@@ -30,23 +37,13 @@ function Cursor:changeState(stateName, newStateParams)
     if currentState and currentState.getName() == stateName then return end
 
     ---@type string
-    local imageName
-
-    if stateName == CursorMoveState.getName() then
-        imageName = 'move'
-    elseif stateName == CursorInvalidState.getName() then
-        imageName = 'action-blocked'
-    elseif stateName == CursorClickAnimationState.getName() then
-        imageName = 'default'
-    else
-        imageName = 'default'
-    end
+    local imageName = Cursor.getImageName(stateName)
 
     local newStateParams = push_with_keyvalue(
         push_with_keyvalue(
             {}, 
             newStateParams
-        ), 
+        ),
         {imageData = CURSOR_IMAGE_DATA[imageName]}
     )
 
@@ -55,4 +52,8 @@ end
 
 function Cursor:getStateName()
     return self.stateMachine.currentState and self.stateMachine.currentState.getName() or ''
+end
+
+function Cursor.getImageName(stateName)
+    return Cursor.imageNames[stateName] or 'default'
 end

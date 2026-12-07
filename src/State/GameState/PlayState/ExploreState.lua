@@ -34,12 +34,13 @@ function ExploreState:handleInput(dt, params)
     end
 
     local paramsCopy = push_with_keyvalue({}, params)
-
-    if self:mouseIntersectsAnyView(params.realMousePosition) then
-        self.player:update(dt, push_with_keyvalue(paramsCopy, {canInput = false}))
-    else
-        self.player:update(dt, push_with_keyvalue(paramsCopy, {canInput = true}))
-    end
+    self.player:update(
+        dt, 
+        push_with_keyvalue(
+            paramsCopy, 
+            {canInput = not self:mouseIntersectsAnyView(params.realMousePosition)}
+        )
+    )
 end
 
 function ExploreState:mouseIntersectsAnyView(realMousePosition)
@@ -75,25 +76,17 @@ function ExploreState:handleCameraMovement(dt, keysDown)
 
     local screenSize = self.getScreenSize()
 
-    -- Left border
-    if self.camera.x < screenSize.width / 2 then
-        self.camera.x = screenSize.width / 2
-    end
-
-    -- Top border
-    if self.camera.y < screenSize.height / 2 then
-        self.camera.y = screenSize.height / 2
-    end
-
-    -- Right border
-    if self.camera.x > (self.mapSize.width - screenSize.width / 2) then
-        self.camera.x = (self.mapSize.width - screenSize.width / 2)
-    end
-
-    -- Bottom border
-    if self.camera.y > (self.mapSize.height - screenSize.height / 2) then
-        self.camera.y = (self.mapSize.height - screenSize.height / 2)
-    end
+    -- Clamping camera x and y to the screen bounds
+    self.camera.x = clamp(
+        self.camera.x, 
+        screenSize.width / 2, 
+        (self.mapSize.width - screenSize.width / 2)
+    )
+    self.camera.y = clamp(
+        self.camera.y,
+        screenSize.height / 2,
+        (self.mapSize.height - screenSize.height / 2)
+    )
 end
 
 function ExploreState:updateViews(dt, params)

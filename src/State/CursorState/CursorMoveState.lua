@@ -1,7 +1,7 @@
-CursorMoveState = Class {__includes = BaseState}
+CursorMoveState = Class {__includes = CursorDefaultState}
 
 function CursorMoveState:init(def)
-    love.mouse.setCursor(love.mouse.newCursor(def.imageData))
+    CursorDefaultState.init(self, def)
     self.effectPosition = def.position
     self.effectSize = def.size
 end
