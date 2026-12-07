@@ -49,9 +49,13 @@ function Entity:moveTo(newTilePosition)
 end
 
 function Entity:remove()
+    if self.currentTimer then
+        self.currentTimer:remove()
+    end
     self.levelGrid:remove(self)
     self.isDestroyed = true
-    self.currentTimer:remove()
+    self.isMoving = false
+    self.path = nil
 end
 
 function Entity:animateMovement(newTilePosition, tweenTimePerSegment)
@@ -73,17 +77,17 @@ function Entity:animateMovement(newTilePosition, tweenTimePerSegment)
                     self.isMoving = false
                     return
                 end
+                self.anchorTilePosition = {
+                    x = node:getX(),
+                    y = node:getY()
+                }
 
                 self.currentTimer = Timer.tween(tweenTimePerSegment, {
                     [self.position] = {x = newPixelPosition.x, y = newPixelPosition.y}
                 })
                 :finish(function ()
-                    self.anchorTilePosition = {
-                        x = node:getX(),
-                        y = node:getY()
-                    }
-                    moveToNext(nodes[nextNodeCount], nextNodeCount, nodes)
                     self.currentTimer = nil
+                    moveToNext(nodes[nextNodeCount], nextNodeCount, nodes)
                 end)
             else
                 self.path = nil

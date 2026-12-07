@@ -254,7 +254,6 @@ function LevelGrid:getPath(from, to, entity)
     for i = 1, self._gridSize.height do
         local line = {}
         for j = 1, self._gridSize.width do
-            line[j] = self._freeTileValue
             table.insert(line, j, self._freeTileValue)
         end
         table.insert(gridCopy, i, line)

@@ -40,7 +40,7 @@ function PlayState:init(def)
     self.player = self:createEntity(
         'player',
         {
-            x = self.mapSize.width / 2 - ENTITIES['player'].size.width / 2,
+            x = self.mapSize.width / 2 - ENTITIES['player'].size.width,
             y = self.mapSize.height - ENTITIES['player'].size.height
         }
     )
