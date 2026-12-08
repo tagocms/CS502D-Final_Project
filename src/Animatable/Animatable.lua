@@ -36,7 +36,7 @@ function Animatable:initializeAnimations(animations, defaultAnimation)
             frames = animation.frames,
             interval = animation.interval,
             texture = animation.texture,
-            looping = animation.looping or true,
+            looping = animation.looping ~= false,
         }  
         self.animations[key] = newAnimation
     end

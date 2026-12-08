@@ -27,7 +27,7 @@ function Stack:popAllItemsTo(itemName)
     if not self:isItemInActiveItems(itemName) then return end
 
     for i, item in ipairs_reverse(self._activeItems) do
-        if not item.getName() == itemName then
+        if item.getName() ~= itemName then
             self:popCurrentItem()
         else
             return
