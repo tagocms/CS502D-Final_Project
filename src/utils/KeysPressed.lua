@@ -1,3 +1,6 @@
+---Set of keys (or mouse buttons) that were interacted with
+---@class KeysInteracted
+---@field keysInteracted table<string|integer, boolean> Interacted keys, indexed by key (or button), valued `true`
 KeysInteracted = Class{}
 
 function KeysInteracted:init()
