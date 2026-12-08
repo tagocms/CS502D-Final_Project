@@ -1,7 +1,7 @@
 ---Base class for everything that occupies tiles in a LevelGrid (entities, collidables, ...).
 ---Subclasses must set `position` and `size` (in pixels, top-left aligned) before calling `GridObject.init`.
 ---@class GridObject
----@field levelGrid LevelGrid
+---@field levelGrid LevelGrid Grid where the object lives
 ---@field position Position Position, in pixels, of the object's top-left corner
 ---@field size Size Size, in pixels
 ---@field anchorTilePosition Position Tile of the object's top-left corner
@@ -11,10 +11,11 @@
 GridObject = Class{}
 
 ---@class GridObjectDef
----@field levelGrid LevelGrid
----@field numberOnGrid integer? Default: `1`
----@field occupiedTiles Position[]? Default: `{}`
+---@field levelGrid LevelGrid Grid where the object lives
+---@field numberOnGrid integer? Number written in the occupied tiles. Default: `1`
+---@field occupiedTiles Position[]? Tiles already occupied. Default: `{}`
 
+---Initializes a GridObject object. Does not place it in the grid
 ---@param def GridObjectDef Initialization definitions for GridObject class
 function GridObject:init(def)
     self.levelGrid = def.levelGrid

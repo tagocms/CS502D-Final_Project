@@ -1,11 +1,13 @@
+---Static obstacle from the map. Its pixel position and size come from the bounding box of the map object
 ---@class Collidable: GridObject
 Collidable = Class{__includes = GridObject}
 
 ---@class CollidableDef
----@field object CollidableShape
----@field levelGrid LevelGrid
----@field numberOnGrid integer? Default: `1`
+---@field object CollidableShape Map object (rectangle or polygon) the collidable is built from
+---@field levelGrid LevelGrid Grid where the collidable is placed
+---@field numberOnGrid integer? Number written in the occupied tiles. Default: `1`
 
+---Initializes a Collidable object and marks its tiles in the LevelGrid
 ---@param def CollidableDef Initilization definitions for Collidable
 function Collidable:init(def)
     local object = def.object
@@ -61,10 +63,14 @@ function Collidable:place()
     self.occupiedTiles = footprint
 end
 
+---Gets the pixel position of the collidable's top-left corner
+---@return Position position Position, in pixels, of the top-left corner
 function Collidable:getPosition()
     return self.position
 end
 
+---Gets the size of the collidable's bounding box
+---@return Size size Size, in pixels
 function Collidable:getSize()
     return self.size
 end
