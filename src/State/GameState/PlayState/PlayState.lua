@@ -61,7 +61,7 @@ function PlayState:init(def)
             isCameraLocked = true,
         }
     }
-    self.stateStack = Stack {
+    self.stateStack = StateStack {
         newItem = stateMachine
     }
 

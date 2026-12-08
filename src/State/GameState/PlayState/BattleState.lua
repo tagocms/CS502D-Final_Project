@@ -9,7 +9,7 @@ function BattleState:init(def)
     self.player = def.player
     self.getScreenSize = def.getScreenSize
 
-    self.stateStack = Stack()
+    self.stateStack = StateStack()
 end
 
 function BattleState:update(dt, params)

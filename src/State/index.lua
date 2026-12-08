@@ -1,6 +1,6 @@
 require 'src/State/BaseState'
 require 'src/State/NavigationStack'
-require 'src/State/Stack'
+require 'src/State/StateStack'
 require 'src/State/StateMachine'
 
 require 'src.State.GameState.index'
