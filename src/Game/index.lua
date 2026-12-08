@@ -1,1 +1,1 @@
-require 'src/Game/game'
+require 'src/Game/Game'
