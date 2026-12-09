@@ -1,18 +1,20 @@
+---Grid of tiles of the level: tells which tiles are occupied and by whom, and finds paths between tiles.
+---It is 1-based and indexed `[y][x]`; objects are anchored by their top-left tile
 ---@class LevelGrid
----@field _tileSize Size
----@field _gridSize Size
----@field _freeTileValue integer
----@field _occupiedTileValue integer
----@field _grid integer[][]
----@field _occupants GridObject[][]
----@field pathfinder Pathfinder
+---@field _tileSize Size Size, in pixels, of a tile
+---@field _gridSize Size Size, in tiles, of the grid
+---@field _freeTileValue integer Number that marks a free tile in `_grid`
+---@field _occupiedTileValue integer Number that marks an occupied tile in the grids built for pathfinding
+---@field _grid integer[][] Number of each tile (`_freeTileValue` if free), indexed `[y][x]`; read by the pathfinder
+---@field _occupants GridObject[][] Object occupying each tile (`nil` if free), indexed `[y][x]`
+---@field pathfinder Pathfinder Pathfinder over `_grid`
 LevelGrid = Class{}
 
 ---@class LevelGridDef
----@field tileSize Size
----@field gridSize Size
----@field freeTileValue integer
----@field occupiedTileValue integer
+---@field tileSize Size? Size, in pixels, of a tile. Default: `32` x `32`
+---@field gridSize Size? Size, in tiles, of the grid. Default: `32` x `32`
+---@field freeTileValue integer? Number that marks a free tile. Default: `0`
+---@field occupiedTileValue integer? Number that marks an occupied tile in pathfinding. Default: `freeTileValue + 1`
 
 ---Initializes a LevelGrid object
 ---@param def LevelGridDef Initialization definitions for LevelGrid class
@@ -85,7 +87,7 @@ end
 ---Converts a given position from tile to pixel space
 ---@param tilePosition Position Target tile position
 ---@param tileSize Size Grid tile size
----@param center boolean Default: `false`. If the conversion should return the pixel position centered or top-left aligned to the target tile
+---@param center boolean? Default: `false`. If the conversion should return the pixel position centered or top-left aligned to the target tile
 ---@return Position pixelPosition The position, in pixels, of the given tile position (centered or top-left aligned)
 function LevelGrid.convertPositionFromGridToPixels(tilePosition, tileSize, center)
     local tileWidth, tileHeight = tileSize.width, tileSize.height
@@ -143,7 +145,7 @@ end
 
 ---Calculates an object's occupied tiles, considering the object's anchor and size in pixels
 ---@param pixelPosition Position Target pixel position
----@param objectSizeInPixels any The object's size, in pixels
+---@param objectSizeInPixels Size The object's size, in pixels
 ---@return Position[] occupiedPositions The object's footprint, in tile space
 function LevelGrid:convertPositionAndSizeFromPixelsToGrid(pixelPosition, objectSizeInPixels)
     local tileWidth, tileHeight = self._tileSize.width, self._tileSize.height
@@ -163,6 +165,7 @@ function LevelGrid:convertPositionAndSizeFromPixelsToGrid(pixelPosition, objectS
     return positionsOccupied
 end
 
+---Calculates the tiles an object occupies, from its anchor tile and size in tiles (tiles outside the grid are not filtered)
 ---@param tilePosition Position Position at the top-left corner of the object
 ---@param sizeInTiles Size Size of the object in tiles
 ---@return Position[] occupiedTiles The tiles the object occupies
@@ -178,7 +181,9 @@ function LevelGrid:getFootprint(tilePosition, sizeInTiles)
     return occupiedTiles
 end
 
----Places an entity inside the specified tile position, anchored to its top-left corner
+---Places an entity inside the specified tile position, anchored to its top-left corner.
+---Fails, changing nothing, if the entity has no size in tiles, if the area is not free (ignoring the entity itself)
+---or if the entity already occupies tiles
 ---@param entity GridObject Entity to place
 ---@param tilePosition Position Position to be placed
 ---@return boolean wasAbleToPlace If the placement of the entity was successful 
@@ -201,7 +206,7 @@ function LevelGrid:place(entity, tilePosition)
     return true
 end
 
----Removes an entity from a tile
+---Frees every tile the entity occupies and clears its `occupiedTiles`
 ---@param entity GridObject Entity to remove from occupied tiles
 function LevelGrid:remove(entity)
     for i, occupiedTile in ipairs(entity.occupiedTiles) do
@@ -211,9 +216,9 @@ function LevelGrid:remove(entity)
     entity.occupiedTiles = {}
 end
 
----Moves the entity to a new position
----@param entity GridObject
----@param newTilePosition Position
+---Moves the entity to a new anchor tile: frees its tiles and places it again. Fails, changing nothing, if the new area is not free
+---@param entity GridObject Entity to move
+---@param newTilePosition Position New anchor tile (top-left)
 ---@return boolean wasAbleToMove If the movement of the entity was successful 
 function LevelGrid:move(entity, newTilePosition)
     if not self:isAreaFree(newTilePosition, entity.sizeInTiles, {entity}) then return false end
@@ -243,9 +248,10 @@ function LevelGrid:getValidPositionsFor(entity)
     return positions
 end
 
----Gets the path, if valid, to target position
----@param from Position Origin tile
----@param to Position Destination tile
+---Gets the path, if valid, to target position. A tile is walkable only if the whole footprint of the entity
+---fits on it (ignoring the entity itself); movement is orthogonal
+---@param from Position Origin tile (the entity's anchor)
+---@param to Position Destination tile (the entity's anchor)
 ---@param entity GridObject Object to move from origin to destination
 ---@return JumperPath? path Path from origin to the destination, if possible and/or valid
 function LevelGrid:getPath(from, to, entity)
@@ -385,8 +391,8 @@ function LevelGrid:isWalkable(tilePosition)
 end
 
 ---Checks if the tile position is inside the LevelGrid
----@param tilePosition Position
----@return boolean isTileValid
+---@param tilePosition Position The tile position to check
+---@return boolean isTileValid `true` if the position is inside the grid; `false` if not
 function LevelGrid:isTilePositionValid(tilePosition)
     return tilePosition.x <= self._gridSize.width
     and tilePosition.x >= 1
@@ -434,8 +440,8 @@ end
 
 ---Checks if the target area is free and can be moved into.
 ---@param tilePosition Position The target position
----@param sizeInTiles Size The size, in tiles, of the object
----@param entitiesToIgnore GridObject[] The references to entities to ignore
+---@param sizeInTiles Size? The size, in tiles, of the object. Default: `1` x `1`
+---@param entitiesToIgnore GridObject[]? The references to entities to ignore. Default: `{}`
 ---@return boolean isAreaFree The result, if the area is free or not
 function LevelGrid:isAreaFree(tilePosition, sizeInTiles, entitiesToIgnore)
     if not tilePosition then return false end
@@ -463,7 +469,7 @@ function LevelGrid:getTileSize()
 end
 
 ---Gets the grid's size in tiles
----@return Size tileSize The grid's size in tiles
+---@return Size gridSize The grid's size in tiles
 function LevelGrid:getGridSize()
     return self._gridSize
 end
