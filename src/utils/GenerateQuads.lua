@@ -3,6 +3,12 @@
     width and a height for the tiles therein, split the texture into
     all of the quads by simply dividing it evenly.
 ]]
+---Splits a texture into quads, from left to right and from top to bottom
+---@param atlas love.Image Texture with the sprites
+---@param tilewidth integer Width, in pixels, of each sprite
+---@param tileheight integer Height, in pixels, of each sprite
+---@param spacing integer? Offset, in pixels, added to the origin of every quad. Default: `0`
+---@return love.Quad[] spritesheet Quads indexed from `1`, in reading order
 function GenerateQuads(atlas, tilewidth, tileheight, spacing)
     local spacing = spacing or 0
     local sheetWidth = atlas:getWidth() / tilewidth

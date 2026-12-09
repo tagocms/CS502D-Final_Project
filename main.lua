@@ -1,10 +1,13 @@
+---@type Game?
 local game = nil
 -- Main functions
+---Called once by LÖVE on startup: loads the dependencies and creates the Game, or runs the specs with `--test`
+---@param args string[] Command line arguments given to the game
 function love.load(args)
     -- Setting default filter for loading spritesheets
     love.graphics.setDefaultFilter('nearest', 'nearest')
     require 'dependencies'
-    
+
     -- Run the specs inside LÖVE: `love . --test [busted args]`
     if args[1] == '--test' then
         local code = 0
@@ -21,30 +24,47 @@ function love.load(args)
 
     game = Game()
 end
-function love.update(dt) 
+---Called every frame by LÖVE: updates the game
+---@param dt number Time, in seconds, since the last frame
+function love.update(dt)
     if game then
-        game:update(dt) 
+        game:update(dt)
     end
 end
+---Called every frame by LÖVE: draws the game
 function love.draw()
     if game then
-        game:draw() 
+        game:draw()
     end
 end
 
 -- Auxiliary functions
-function love.keypressed(key) 
+---Called by LÖVE when a keyboard key is pressed: forwards it to the game
+---@param key love.KeyConstant Key that was pressed
+function love.keypressed(key)
     if game then
-        game:keypressed(key) 
+        game:keypressed(key)
     end
 end
 
+---Called by LÖVE when a mouse button is pressed: forwards the button to the game
+---@param x number Mouse x position.
+---@param y number Mouse y position.
+---@param button integer Button that was pressed
+---@param istouch boolean If the press comes from a touchscreen. Not forwarded
+---@param presses integer Number of presses in a short time (double click). Not forwarded
 function love.mousepressed(x, y, button, istouch, presses)
     if game then
         game:mousepressed(x, y, button)
     end
 end
 
+---Called by LÖVE when a mouse button is released: forwards the button to the game
+---@param x number Mouse x position.
+---@param y number Mouse y position.
+---@param button integer Button that was released
+---@param istouch boolean If the release comes from a touchscreen. Not forwarded
+---@param presses integer Number of presses in a short time (double click). Not forwarded
 function love.mousereleased(x, y, button, istouch, presses)
     if game then
         game:mousereleased(x, y, button)

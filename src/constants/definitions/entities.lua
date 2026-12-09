@@ -1,3 +1,6 @@
+---Builds the animations every entity has (idle, walk, jump, block, attack-main, attack-special, hurt, death) for a texture
+---@param texture string Name of the texture (key of `TEXTURES`) the frames belong to
+---@return table<string, AnimationDef> animations Animation definitions, indexed by animation name
 local function buildEntityAnimationsForTexture(texture)
     return {
         ['idle'] = {
@@ -43,6 +46,15 @@ local function buildEntityAnimationsForTexture(texture)
     }
 end
 
+---Definition of an entity kind: its animations, sprite and body size
+---@class EntityDefinition
+---@field animations table<string, AnimationDef> Animations, indexed by name
+---@field defaultAnimation string Name of the animation the entity starts with
+---@field spriteSize Size Size, in pixels, of each frame in the sprite sheet
+---@field size Size Size, in pixels, of the entity's body in the world
+
+---Entity kinds, indexed by name (`'player'`, `'enemy'`)
+---@type table<'player'|'enemy', EntityDefinition>
 ENTITIES = {
     ['player'] = {
         animations = buildEntityAnimationsForTexture('player-soldier'),

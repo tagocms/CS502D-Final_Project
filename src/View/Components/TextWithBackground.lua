@@ -1,5 +1,59 @@
+---RGBA color, with each channel from `0` to `1`
+---@class Color
+---@field red number Red channel
+---@field green number Green channel
+---@field blue number Blue channel
+---@field alpha number Opacity
+
+---Color definition; every missing channel defaults to `1`
+---@class ColorDef
+---@field red number?
+---@field green number?
+---@field blue number?
+---@field alpha number?
+
+---Inner space between the border of a view and its content
+---@class Padding
+---@field horizontal number Space, in pixels, on the left and on the right
+---@field vertical number Space, in pixels, above and below
+
+---Text over a rectangle (filled or just the outline), that reacts to the mouse hovering and clicking it
+---@class TextWithBackground: View
+---@field font love.Font? Font of the text; `nil` uses the current one
+---@field text string Text shown
+---@field textAlign 'left'|'center'|'right'|'justify' Horizontal alignment of the text inside the wrap limit
+---@field textColor Color Color the text is currently drawn with
+---@field filled boolean If the background is filled (`true`) or just an outline (`false`)
+---@field cornerRadius number Radius, in pixels, of the rounded corners of the background
+---@field backgroundColor Color Color the background is currently drawn with
+---@field padding Padding Space between the border and the text
+---@field isDisabled boolean If the view ignores the mouse and is drawn in gray
+---@field onInteractionCallback fun(mouseButtonsPressed: KeysInteracted): boolean Called while the mouse is over the view; returns `true` if it was interacted with
+---@field defaultTextColor Color Text color when idle
+---@field defaultBackgroundColor Color Background color when idle
+---@field isHoverAllowed boolean If the view is meant to react to the mouse hovering. Stored, not used by the view itself
+---@field hoveredTextColor Color Text color while hovered
+---@field hoveredBackgroundColor Color Background color while hovered
+---@field isInteracting boolean If the interaction animation is playing
+---@field interactedTextColor Color Text color during the interaction animation
+---@field interactedBackgroundColor Color Background color during the interaction animation
 TextWithBackground = Class{__includes = View}
 
+---@class TextWithBackgroundDef: ViewDef
+---@field font love.Font? Font of the text. Default: the current font
+---@field text string? Text shown. Default: `''`
+---@field textAlign 'left'|'center'|'right'|'justify'? Horizontal alignment of the text. Default: `'center'`
+---@field textColor ColorDef Text color (required; missing channels default to `1`)
+---@field filled boolean? If the background is filled. Default: `false`
+---@field cornerRadius number? Radius, in pixels, of the rounded corners. Default: `0`
+---@field backgroundColor ColorDef Background color (required; missing channels default to `1`)
+---@field padding {horizontal: number?, vertical: number?} Space between the border and the text, in pixels (required; missing values default to `0`)
+---@field isDisabled boolean? If the view starts disabled. Default: `false`
+---@field onInteractionCallback (fun(mouseButtonsPressed: KeysInteracted): boolean)? Called while the mouse is over the view. Default: does nothing
+---@field isHoverAllowed boolean? If the view is meant to react to hovering. Default: `false`
+
+---Initializes a TextWithBackground object, calculating the colors of its hovered, interacted and disabled states
+---@param def TextWithBackgroundDef Initialization definitions for TextWithBackground class
 function TextWithBackground:init(def)
     View.init(self, def)
 
@@ -49,6 +103,10 @@ function TextWithBackground:init(def)
     end
 end
 
+---Updates the colors from the mouse hovering the view and calls `onInteractionCallback` while it does.
+---If the callback returns `true`, plays the interaction animation. Does nothing if disabled
+---@param dt number Time, in seconds, since the last frame. Not used
+---@param params GameUpdateParams Parameters from the owner state; reads `realMousePosition` and `mouseButtonsPressed`
 function TextWithBackground:update(dt, params)
     if self.isDisabled then return end
     if View.isIntersecting(
@@ -74,6 +132,7 @@ function TextWithBackground:update(dt, params)
     end
 end
 
+---Shows the interacted colors for 0.1 second, during which hover and idle colors are not applied
 function TextWithBackground:fireInteractionAnimation()
     self.isInteracting = true
     self.backgroundColor = self.interactedBackgroundColor
@@ -83,6 +142,9 @@ function TextWithBackground:fireInteractionAnimation()
     end)
 end
 
+---Checks if the current colors are not the ones of a state (compared by reference)
+---@param state 'hovered'|'default' State to compare with
+---@return boolean isDifferent `true` if the background or the text color is not the state's one; `false` if both are, or if the state is unknown
 function TextWithBackground:isColorDifferentFrom(state)
     if state == 'hovered' then
         return (
@@ -99,6 +161,10 @@ function TextWithBackground:isColorDifferentFrom(state)
     return false
 end
 
+---Calculates the colors of a state from the default colors: hovered and interacted are more transparent,
+---disabled is gray. An unknown state gives the default colors
+---@param state 'hovered'|'interacted'|'disabled' State to calculate the colors for
+---@return {newTextColor: Color, newBackgroundColor: Color} colors The text and the background colors of the state
 function TextWithBackground:newColorsForState(state)
     local newTextColor = deepcopy(self.defaultTextColor)
     local newBackgroundColor = deepcopy(self.defaultBackgroundColor)
@@ -130,6 +196,7 @@ function TextWithBackground:newColorsForState(state)
     }
 end
 
+---Draws the background and the text, then resets the color and font (`View.clear`)
 function TextWithBackground:draw()
     local size = self:getSize()
 
@@ -169,6 +236,9 @@ function TextWithBackground:draw()
     View.clear()
 end
 
+---Measures the text with a font, wrapping it at the view's width (minus padding) or, without a width, not wrapping it
+---@param font love.Font? Font to measure with. Default: the current font
+---@return {width: number, height: number, wrapLimit: number} textSize Size, in pixels, of the wrapped text and the width it wraps at
 function TextWithBackground:getTextSizeForFont(font)
     local previousFont = love.graphics.getFont()
 
@@ -195,6 +265,8 @@ function TextWithBackground:getTextSizeForFont(font)
     }
 end
 
+---Gets the size of the view: the given size or, for a missing dimension, the text size plus the padding
+---@return {width: number, height: number, wrapLimit: number} size Size, in pixels, of the view and the width the text wraps at
 function TextWithBackground:getSize()
     local textSize = self:getTextSizeForFont(self.font)
 
@@ -205,6 +277,8 @@ function TextWithBackground:getSize()
     }
 end
 
+---Gets the view's bounding box, with the calculated size
+---@return Bbox bbox The view's size and position
 function TextWithBackground:getBbox()
     local size = self:getSize()
     return {
